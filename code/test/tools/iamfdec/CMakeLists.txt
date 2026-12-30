@@ -20,11 +20,10 @@ if(SUPPORT_VERIFIER)
 endif()
 
 
-file(GLOB_RECURSE sources  CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
-
 include_directories(
     include
+    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/src/iamf_dec
     ${IAMF_INCLUDE_DIR}
     ${EXTERNAL_WAV_INCLUDE_DIR}
 )
@@ -32,10 +31,22 @@ include_directories(
 link_directories(
   ${LIB_DIR}
 )
- 
-add_executable (iamfdec ${sources})
+
+file(GLOB_RECURSE sources  CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+)
+
+# The MP4 demux components are shared by both executables: keep the tool
+# mains out of the shared source list (each executable has exactly one).
+list(FILTER sources EXCLUDE REGEX "src/test_iamfdec\\.c")
+list(FILTER sources EXCLUDE REGEX "src/test_iamfes\\.c")
+
+add_executable (iamfdec ${sources} src/test_iamfdec.c)
+add_executable (iamfes ${sources} src/test_iamfes.c)
 
 target_link_libraries (iamfdec iamf)
+target_link_libraries (iamfes iamf)
 if(NOT MSVC)
-  target_link_libraries (iamfdec m)
+    target_link_libraries (iamfdec m)
+    target_link_libraries (iamfes m)
 endif()
